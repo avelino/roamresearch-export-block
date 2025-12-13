@@ -1,6 +1,6 @@
 <p align="center">
    <a href="https://github.com/avelino/roamresearch-export-block" alt="Roam Export Block GitHub repository" target="_blank">
-      <img src="./roam_export_block_logo.png" width="200" alt="Roam Export Block" />
+      <img src="https://raw.githubusercontent.com/avelino/roamresearch-export-block/main/roam_export_block_logo.png" width="200" alt="Roam Export Block" />
    </a>
 </p>
 
