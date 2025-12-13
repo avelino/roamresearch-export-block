@@ -1,6 +1,6 @@
 {
   "name": "roamresearch-export-block",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Export Roam Research blocks to different formats (Slack, WhatsApp, Google Docs and Rich Text)",
   "main": "extension.js",
   "type": "module",
