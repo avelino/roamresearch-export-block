@@ -6,15 +6,12 @@ interface OnloadArgs {
   extensionAPI?: ExtensionAPI;
 }
 
-async function onload(args: OnloadArgs = {}): Promise<void> {
+function onload(args: OnloadArgs = {}): void {
   if (initialized) {
     return;
   }
 
   try {
-    // Wait a bit for Roam API to be fully ready
-    await new Promise(resolve => setTimeout(resolve, 100));
-
     registerExportCommands(args.extensionAPI);
     initialized = true;
   } catch (error) {

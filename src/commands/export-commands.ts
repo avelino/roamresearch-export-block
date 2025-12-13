@@ -9,6 +9,7 @@ type RoamAlphaAPI = {
     };
     blockContextMenu?: {
       addCommand: (config: { label: string; callback: (e?: any) => void }) => void;
+      removeCommand: (config: { label: string }) => void;
     };
     getFocusedBlock?: () => { blockUid?: string } | null;
   };
@@ -21,15 +22,21 @@ export interface ExtensionAPI {
     };
     blockContextMenu?: {
       addCommand: (config: { label: string; callback: (e?: any) => void }) => void;
+      removeCommand: (config: { label: string }) => void;
     };
   };
 }
+
+// Store registered context menu labels for cleanup
+const registeredContextMenuLabels: string[] = [];
+let storedExtensionAPI: ExtensionAPI | undefined;
 
 /**
  * Register export commands with Roam Research
  */
 export function registerExportCommands(extensionAPI?: ExtensionAPI): void {
   try {
+    storedExtensionAPI = extensionAPI;
     const roamAPI = getRoamAPI();
     const context = {
       commandPalette: extensionAPI?.ui?.commandPalette ?? roamAPI?.ui?.commandPalette,
@@ -47,7 +54,23 @@ export function registerExportCommands(extensionAPI?: ExtensionAPI): void {
 }
 
 export function unregisterExportCommands(): void {
-  console.log('🔄 Unregistering commands (simplified - no cleanup needed)');
+  // Remove context menu commands (commandPalette commands auto-unload)
+  const roamAPI = getRoamAPI();
+  const blockContextMenu = storedExtensionAPI?.ui?.blockContextMenu ?? roamAPI?.ui?.blockContextMenu;
+
+  if (blockContextMenu?.removeCommand) {
+    for (const label of registeredContextMenuLabels) {
+      try {
+        blockContextMenu.removeCommand({ label });
+      } catch (error) {
+        console.error(`Failed to remove context menu command "${label}":`, error);
+      }
+    }
+  }
+
+  // Clear stored references
+  registeredContextMenuLabels.length = 0;
+  storedExtensionAPI = undefined;
 }
 
 /**
@@ -92,6 +115,8 @@ function registerSimpleCommand(format: ExportFormat, context: any): void {
         label: menuLabel,
         callback: callback
       });
+      // Store label for cleanup on unload
+      registeredContextMenuLabels.push(menuLabel);
     } catch (error) {
       console.error(`Failed to register context menu for ${format}:`, error);
     }
@@ -130,7 +155,18 @@ function getBlockUid(event?: any): string | undefined {
 }
 
 /**
- * Alternative methods to get current block when primary methods fail
+ * Alternative methods to get current block when primary methods fail.
+ *
+ * NOTE: roamAlphaAPI.ui.getFocusedBlock() should work in most cases.
+ * These DOM-based fallbacks exist for edge cases where the API might not
+ * return the focused block (e.g., when focus is in a non-standard UI state).
+ *
+ * Method 1 (DOM traversal) handles the same case as getFocusedBlock but via DOM.
+ * Method 2 handles multi-block selection (Roam team noted they may add an API for this).
+ * Method 3 is similar to Method 1 but uses text selection instead of active element.
+ *
+ * TODO: Roam team mentioned they may add an API for getting current selection
+ * when multiple blocks are selected - we can simplify Method 2 once that's available.
  */
 function getCurrentBlockAlternative(): string | undefined {
   if (typeof document === 'undefined') {
@@ -138,6 +174,7 @@ function getCurrentBlockAlternative(): string | undefined {
   }
 
   // Method 1: Check active element and traverse up to find block
+  // This is a DOM-based fallback for getFocusedBlock()
   const activeElement = document.activeElement;
   if (activeElement) {
     let element: Element | null = activeElement;
@@ -154,7 +191,8 @@ function getCurrentBlockAlternative(): string | undefined {
     }
   }
 
-  // Method 2: Look for highlighted/selected blocks
+  // Method 2: Look for highlighted/selected blocks (multi-block selection case)
+  // Roam may add an API for this in the future
   const highlightedBlocks = document.querySelectorAll('[data-uid].block-highlight-blue, [data-uid].rm-block__focus, .rm-block--focused [data-uid]');
   if (highlightedBlocks.length > 0) {
     const uid = highlightedBlocks[0].getAttribute('data-uid');
@@ -164,6 +202,7 @@ function getCurrentBlockAlternative(): string | undefined {
   }
 
   // Method 3: Try to find block that contains current selection
+  // Similar to Method 1 but uses text selection context
   const selection = window.getSelection();
   if (selection && selection.rangeCount > 0) {
     const range = selection.getRangeAt(0);
