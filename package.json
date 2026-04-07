@@ -20,7 +20,7 @@
   "devDependencies": {
     "@types/node": "^20.19.25",
     "typescript": "^5.9.3",
-    "vite": "^6.4.1"
+    "vite": "^6.4.2"
   },
   "dependencies": {
     "clipboard-polyfill": "^4.1.1"
